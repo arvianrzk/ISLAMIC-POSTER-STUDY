@@ -73,11 +73,21 @@ input[type=range]{padding:0;border:0;accent-color:var(--teal);min-height:36px}
 .hint{font-size:12.5px;color:var(--mute);margin:6px 0 0;line-height:1.45}
 .hint.err{color:#c0392b}
 .wa{background:#25D366;border-color:#25D366;color:#06371f;font-weight:700}
-a.wa,a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line)}
+a.wa,a.btn,a.wa2{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line)}
 a.wa{border-color:#25D366}
 .sh h3{margin:0 0 4px;font-size:18px}
 .sh .note{display:block;margin-bottom:8px}
-.sh textarea{font-size:14px;line-height:1.5;min-height:220px}
+.sh textarea{font-size:14px;line-height:1.5;min-height:240px;border-radius:0 0 10px 10px}
+.modal>div.sh{max-width:560px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.mhead h3{margin:0;font-size:18px}
+.xbtn{width:44px;min-width:44px;padding:0;font-size:26px;line-height:1;border-radius:50%;display:grid;place-items:center}
+.tbar{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:4px 4px 4px 12px;font-size:13px;color:var(--mute);background:var(--teal2)}
+.icbtn{width:40px;min-width:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0;background:transparent;color:var(--teal);border-radius:8px}
+.icbtn:hover{background:var(--panel)}
+.sh .acts3{display:grid;gap:8px;margin-top:12px}
+.sh .acts3>*{width:100%;font-weight:600}
+.sh .acts3 .wa2{background:var(--panel);color:var(--ink);border:1.5px solid #25D366;border-radius:12px;min-height:44px;font-size:15px}
 .sh .acts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
 .sh .acts2 .big{grid-column:1/-1}
 .sh ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--mute)}
@@ -112,8 +122,7 @@ a.wa{border-color:#25D366}
   <div class="brand"><svg width="32" height="32" viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#2E8B7A"/><g fill="none" stroke="#E9C46A" stroke-width="2.2"><rect x="7" y="11" width="12" height="12" transform="rotate(45 13 17)"/><rect x="15" y="11" width="12" height="12" transform="rotate(45 21 17)"/></g></svg>Kajian Poster Generator</div>
   <div class="acts">
     <div class="theme" role="group" aria-label="Tema tampilan"><button data-t="light">Terang</button><button data-t="dark">Gelap</button><button data-t="auto">Otomatis</button></div>
-    <button class="dl" data-dl="jpg">Download JPG</button>
-    <button class="dl pri" data-dl="png">Download PNG</button>
+    <button class="dl pri" data-dl="png">Download Gambar</button>
     <button class="dl wa" data-share>Share WhatsApp</button>
   </div>
 </header>
@@ -184,7 +193,7 @@ a.wa{border-color:#25D366}
     <button id="reset" class="small" style="margin-top:16px">Reset ke contoh</button>
   </aside>
 </main>
-<div class="bar"><button data-dl="jpg">JPG</button><button class="pri" data-dl="png">PNG</button><button class="wa" data-share>Share WA</button></div>
+<div class="bar"><button class="pri" data-dl="png">Download Gambar</button><button class="wa" data-share>Share WA</button></div>
 <div id="toast" role="status"></div>
 <script src="dalil.js"></script>
 <script>
@@ -394,7 +403,9 @@ $('saveloc').onclick=()=>{if(!S.lname.trim())return toast('Isi nama tempat dulu'
 $('reset').onclick=()=>{const keep=S.tpl;S=Object.assign({},DEF,{tpl:keep});customPhoto=null;syncInputs();renderTopic();renderTypes();renderSpk();renderLoc();save();toast('Kembali ke contoh')};
 
 /* ---------- preview besar & mini (HP) ---------- */
-function openZoom(){draw();cv.toBlob(b=>{const url=URL.createObjectURL(b);const m=document.createElement('div');m.className='modal';const box=document.createElement('div');const p=document.createElement('p');p.className='note';p.textContent='Putar HP ke posisi mendatar untuk melihat lebih jelas.';const im=new Image();im.src=url;im.alt='Poster ukuran besar';const c=document.createElement('button');c.textContent='Tutup';c.style.marginTop='10px';c.style.width='100%';const close=()=>{m.remove();URL.revokeObjectURL(url)};c.onclick=close;m.onclick=e=>{if(e.target===m)close()};box.append(p,im,c);m.append(box);document.body.append(m);c.focus()},'image/png')}
+function makeModal(title,onClose){const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');const box=document.createElement('div');const hd=document.createElement('div');hd.className='mhead';const h=document.createElement('h3');h.textContent=title;const x=document.createElement('button');x.className='xbtn';x.setAttribute('aria-label','Tutup');x.innerHTML='&times;';hd.append(h,x);box.append(hd);m.append(box);
+ const close=()=>{m.remove();document.removeEventListener('keydown',esc);onClose&&onClose()};const esc=e=>{if(e.key==='Escape')close()};x.onclick=close;m.onclick=e=>{if(e.target===m)close()};document.addEventListener('keydown',esc);document.body.append(m);x.focus();return{box,close}}
+function openZoom(){draw();cv.toBlob(b=>{const url=URL.createObjectURL(b);const {box}=makeModal('Pratinjau poster',()=>URL.revokeObjectURL(url));const p=document.createElement('p');p.className='note';p.textContent=S.tpl==='port'?'Ukuran 1200 × 1500 px.':'Putar HP ke posisi mendatar untuk melihat lebih jelas.';const im=new Image();im.src=url;im.alt='Poster ukuran besar';box.append(p,im)},'image/png')}
 cv.onclick=openZoom;$('zoom').onclick=openZoom;
 $('mini').onclick=()=>{const s=$('stage');const on=s.classList.toggle('mini');$('mini').textContent=on?'Besarkan preview':'Kecilkan preview'};
 
@@ -404,7 +415,7 @@ function fileName(ext){const slug=(S.title+' '+(curSpeaker().name||'')).toLowerC
 async function exportAs(ext){draw();const type=ext==='png'?'image/png':'image/jpeg';const blob=await new Promise(r=>cv.toBlob(r,type,.95));const name=fileName(ext);
  if(!window.claude){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Poster diunduh');return}
  if(dl){try{await dl.save({filename:name,data:blob});toast('Poster disimpan');return}catch(e){if(e&&e.code==='declined')return}}
- const url=URL.createObjectURL(blob);const m=document.createElement('div');m.className='modal';const box=document.createElement('div');const p=document.createElement('p');p.className='note';p.textContent='Tekan lama (HP) atau klik kanan (laptop) pada gambar, lalu pilih "Simpan gambar".';const im=new Image();im.src=url;im.alt='Poster';const c=document.createElement('button');c.textContent='Tutup';c.style.marginTop='10px';c.style.width='100%';const close=()=>{m.remove();URL.revokeObjectURL(url)};c.onclick=close;m.onclick=e=>{if(e.target===m)close()};box.append(p,im,c);m.append(box);document.body.append(m)}
+ const url=URL.createObjectURL(blob);const {box}=makeModal('Simpan gambar',()=>URL.revokeObjectURL(url));const p=document.createElement('p');p.className='note';p.textContent='Tekan lama (HP) atau klik kanan (laptop) pada gambar, lalu pilih "Simpan gambar".';const im=new Image();im.src=url;im.alt='Poster';box.append(p,im)}
 document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>exportAs(b.dataset.dl));
 /* ---------- bank dalil (tanpa AI) ---------- */
 const DL=window.DALIL||[],KEYS=window.DALIL_KEYS||{};const gen=$('gen'),gmsg=$('genmsg');
@@ -429,36 +440,35 @@ gen.onclick=()=>{
  sel.onchange=()=>{const d=DL[+sel.value];if(!sel.value||!d)return;S.quote=fmtQ(d);$('f-quote').value=S.quote;save();gsay('')}}
 /* ---------- share WhatsApp ---------- */
 function broadcastText(){
- const sp=curSpeaker(),title=S.title.trim()||'Kajian',head=((S.script.trim()?S.script.trim()+' ':'')+title).toUpperCase();
- const time=S.start?(S.start.replace(':','.')+(S.end?' – '+S.end.replace(':','.')+' WIB':' WIB – selesai')):'';
- const L=[`🌙✨ *${head}* ✨🌙`,'',"السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ","Assalamu'alaikum warahmatullahi wabarakatuh 🤲",'','Dengan memohon rahmat dan ridha Allah ﷻ, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dalam majelis ilmu:',''];
- L.push(`🕌 *${title}*`);if(S.topic.trim())L.push(`📖 Tema: *"${S.topic.trim()}"*`);if(sp.name&&sp.name.trim())L.push(`🎙️ Bersama: *${sp.name.trim()}*`);L.push('');
- if(S.date)L.push(`🗓️ ${fmtDate(S.date,true)}`);if(time)L.push(`⏰ ${time}`);if(S.lname.trim())L.push(`📍 ${S.lname.trim()}`);if(S.addr.trim())L.push(`🏠 ${S.addr.trim()}`);
- if(S.quote.trim()){L.push('','💎 _'+S.quote.trim()+'_')}
- L.push('','🤝 Yuk ajak keluarga, sahabat, dan tetangga. Semoga menjadi pemberat timbangan kebaikan kita 🌿','✨ _"Barangsiapa menunjukkan kepada kebaikan, maka baginya pahala seperti pahala orang yang mengerjakannya."_ (HR. Muslim)','',"Jazakumullahu khairan 🙏💚","Wassalamu'alaikum warahmatullahi wabarakatuh 🌸");
- if(S.org.trim())L.push('',`— *${S.org.trim()}* 🕊️`);
+ const sp=curSpeaker(),D=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+ const d=S.date?new Date(S.date+'T00:00:00'):null,hari=d&&!isNaN(d)?D[d.getDay()]:'-';
+ const t=x=>x.replace(':','.'),jam=S.start?`${t(S.start)} sd ${S.end?t(S.end):'selesai'}`:'-';
+ const L=['*TANBIH* ⚠','','📝 *MT. Khoirunnisa*','بسم اللّٰه الرحمن الرحيم ','',`📚 *${S.title.trim()||'Kajian'}*`,'','*Pemateri :*',`*${(sp.name||'').trim()||'-'}*`,'',`*MATERI : ${S.topic.trim()||'-'}*`,'',
+  `🗒️ *Hari :  ${hari}*`,`🗓 *Tanggal : ${S.date?fmtDate(S.date,false):'-'}*`,`*🕰Pukul : ${jam}*`,`🏛️ *Tempat : ${S.lname.trim()||'-'}*`];
+ if(S.addr.trim())L.push(`*${S.addr.trim()}*`);
+ L.push('','وَمَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ','','','بارك الله فيكن..🌻','','~~~~~~~~','🖋 PENGURUS');
  return L.join('\n')}
 const canShareFiles=(()=>{try{return !window.claude&&!!navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.png',{type:'image/png'})]})}catch(e){return false}})();
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+const ICON_COPY='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',ICON_OK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 async function openShare(){
  draw();const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const file=new File([blob],fileName('png'),{type:'image/png'});
- const m=document.createElement('div');m.className='modal';const box=document.createElement('div');box.className='sh';
- box.innerHTML=`<h3>Bagikan ke WhatsApp</h3><p class="note">Teks broadcast di bawah bisa diedit dulu sebelum dikirim.</p><textarea aria-label="Teks broadcast"></textarea><div class="acts2"></div><ol></ol>`;
- const ta=box.querySelector('textarea');ta.value=broadcastText();const acts=box.querySelector('.acts2'),ol=box.querySelector('ol');
- const mk=(txt,cls,fn)=>{const b=document.createElement('button');b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;acts.append(b);return b};
- const wa=document.createElement('a');wa.className='wa';wa.target='_blank';wa.rel='noopener';wa.textContent='Buka WhatsApp (teks terisi)';
- const upd=()=>{wa.href='https://wa.me/?text='+encodeURIComponent(ta.value)};upd();ta.oninput=upd;
- const close=()=>m.remove();
+ const {box}=makeModal('Bagikan ke WhatsApp');box.classList.add('sh');
+ box.insertAdjacentHTML('beforeend','<div class="tbar"><span>Teks broadcast (bisa diedit)</span><button class="icbtn" type="button" aria-label="Salin teks" title="Salin teks">'+ICON_COPY+'</button></div><textarea aria-label="Teks broadcast"></textarea><div class="acts3"></div><p class="note" style="margin-top:10px"></p>');
+ const ta=box.querySelector('textarea'),cp=box.querySelector('.icbtn'),acts=box.querySelector('.acts3'),hint=box.querySelector('p.note');ta.value=broadcastText();
+ cp.onclick=async()=>{if(await copyText(ta.value)){cp.innerHTML=ICON_OK;toast('Teks tersalin');setTimeout(()=>cp.innerHTML=ICON_COPY,1600)}else{ta.select();toast('Tekan lama teks lalu pilih Salin')}};
+ const waLink=(txt,cls)=>{const a=document.createElement('a');a.className=cls;a.target='_blank';a.rel='noopener';a.textContent=txt;const upd=()=>a.href='https://wa.me/?text='+encodeURIComponent(ta.value);upd();ta.addEventListener('input',upd);return a};
+ const btn=(txt,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=txt;b.onclick=fn;return b};
+ const share=async data=>{try{await navigator.share(data)}catch(e){if(e&&e.name!=='AbortError')toast('Menu share tidak bisa dibuka di perangkat ini')}};
+ const tTeks=waLink('Share teks ke WhatsApp','wa2');
  if(canShareFiles){
-  mk('Bagikan poster + teks','wa big',async()=>{const t=ta.value;copyText(t);try{await navigator.share({files:[file],text:t});toast('Terkirim ke menu share')}catch(e){if(e&&e.name!=='AbortError')toast('Menu share tidak bisa dibuka. Pakai tombol di bawah.')}});
-  ol.innerHTML='<li>Ketuk <b>Bagikan poster + teks</b>, lalu pilih WhatsApp dan kontak/grup.</li><li>Kalau teksnya tidak ikut (sering di iPhone), tempel saja di kolom pesan karena teks sudah otomatis tersalin.</li>';
+  acts.append(btn('Share poster ke WhatsApp','wa2',()=>share({files:[file]})),tTeks,btn('Share poster + teks','wa',()=>{copyText(ta.value);share({files:[file],text:ta.value})}));
+  hint.textContent='Pilih WhatsApp di menu share, lalu kontak atau grup. Kalau teks tidak ikut terkirim bersama poster (sering di iPhone), tempel saja di kolom pesan karena teks sudah otomatis tersalin.';
  }else{
-  ol.innerHTML='<li>Ketuk <b>Simpan poster</b>.</li><li>Ketuk <b>Buka WhatsApp</b>, pilih kontak/grup (teks sudah terisi).</li><li>Lampirkan poster dari galeri, lalu kirim.</li>';
- }
- mk('Salin teks','',async()=>{toast(await copyText(ta.value)?'Teks broadcast tersalin':'Salin manual: tekan lama teks lalu Salin')});
- mk('Simpan poster',canShareFiles?'':'pri',()=>exportAs('png'));
- acts.append(wa);mk('Tutup','',close);
- m.onclick=e=>{if(e.target===m)close()};m.append(box);document.body.append(m)}
+  const both=waLink('Share poster + teks','wa');both.addEventListener('click',()=>{exportAs('png')});
+  acts.append(btn('Share poster ke WhatsApp','wa2',async()=>{await exportAs('png');toast('Poster tersimpan. Lampirkan dari galeri di WhatsApp')}),tTeks,both);
+  hint.textContent='Di perangkat ini poster tidak bisa dikirim langsung, jadi poster disimpan dulu lalu dilampirkan dari galeri. "Poster + teks" menyimpan poster sekaligus membuka WhatsApp dengan teks terisi.';
+ }}
 document.querySelectorAll('[data-share]').forEach(b=>b.onclick=openShare);
 if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
 
