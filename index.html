@@ -117,17 +117,14 @@ a.wa{border-color:#25D366}
     </div>
   </section>
   <aside>
-    <details open><summary>Judul</summary>
-    <div class="seg" id="types"></div>
-    <div class="row">
-      <div><label for="f-script">Teks sambung (atas)</label><input id="f-script"></div>
-      <div><label for="f-title">Judul utama</label><input id="f-title"></div>
-    </div></details>
+    <details open><summary>Jenis kajian</summary>
+    <div class="seg" id="types" role="group" aria-label="Jenis kajian"></div></details>
 
     <details open><summary>Tema</summary>
-    <label for="f-topic">Tema / nama kitab</label>
-    <input id="f-topic" list="topics" placeholder="Contoh: Kitab Riyadhus Shalihin">
-    <datalist id="topics"></datalist>
+    <label for="f-topicsel">Tema / nama kitab</label>
+    <select id="f-topicsel"></select>
+    <div id="topicwrap" class="hide"><label for="f-topic">Tulis tema sendiri</label>
+    <input id="f-topic" placeholder="Contoh: Amalan Utama di Bulan Syawal"></div>
     <div class="qhead"><label for="f-quote">Kutipan / dalil (opsional)</label>
       <button id="gen" class="small ai" type="button"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5 13.9 11.4 12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg><span>Generate dalil</span></button></div>
     <textarea id="f-quote" rows="4"></textarea>
@@ -169,12 +166,7 @@ a.wa{border-color:#25D366}
     <label class="chk"><input type="checkbox" id="f-showaddr"> Tampilkan alamat di poster</label>
     <button id="saveloc" class="small" style="margin-top:6px">Simpan lokasi ke daftar</button></details>
 
-    <details open><summary>Penyelenggara</summary>
-    <div class="row">
-      <div><label for="f-org">Logo pojok kanan</label><input id="f-org"></div>
-      <div><label for="f-foot">Teks tombol bawah</label><input id="f-foot"></div>
-    </div>
-    <button id="reset" class="small" style="margin-top:14px">Reset ke contoh</button></details>
+    <button id="reset" class="small" style="margin-top:16px">Reset ke contoh</button>
   </aside>
 </main>
 <div class="bar"><button data-dl="jpg">JPG</button><button class="pri" data-dl="png">PNG</button><button class="wa" data-share>Share WA</button></div>
@@ -301,9 +293,11 @@ function draw(){
 }
 
 /* ---------- form ---------- */
-const F={script:'f-script',title:'f-title',topic:'f-topic',quote:'f-quote',sname:'f-sname',date:'f-date',start:'f-start',end:'f-end',day:'f-day',lname:'f-lname',addr:'f-addr',showaddr:'f-showaddr',org:'f-org',foot:'f-foot',scale:'f-scale',ox:'f-ox',oy:'f-oy'};
-$('topics').innerHTML=TOPICS.map(t=>`<option value="${t.replace(/"/g,'&quot;')}">`).join('');
-function renderTypes(){const box=$('types');box.textContent='';for(const t of TYPES){const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',S.title===t);b.onclick=()=>{S.title=t;$('f-title').value=t;renderTypes();save()};box.append(b)}}
+const F={topic:'f-topic',quote:'f-quote',sname:'f-sname',date:'f-date',start:'f-start',end:'f-end',day:'f-day',lname:'f-lname',addr:'f-addr',showaddr:'f-showaddr',scale:'f-scale',ox:'f-ox',oy:'f-oy'};
+function renderTopic(){const sel=$('f-topicsel');if(!sel.options.length){const og=document.createElement('optgroup');og.label='Kitab';TOPICS.forEach(t=>og.append(new Option(t,t)));sel.append(og,new Option('Tema lainnya (tulis sendiri)','__custom'))}
+ const isList=TOPICS.includes(S.topic);if(isList)sel.value=S.topic;else if(sel.value!=='__custom')sel.value='__custom';$('topicwrap').classList.toggle('hide',isList)}
+$('f-topicsel').onchange=e=>{const v=e.target.value;if(v==='__custom'){if(TOPICS.includes(S.topic))S.topic='';$('f-topic').value=S.topic;$('topicwrap').classList.remove('hide');$('f-topic').focus()}else{S.topic=v;$('f-topic').value=v;$('topicwrap').classList.add('hide')}save()};
+function renderTypes(){const box=$('types');box.textContent='';for(const t of TYPES){const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',S.title===t);b.onclick=()=>{S.title=t;renderTypes();save()};box.append(b)}}
 function renderSpk(){const box=$('spk');box.textContent='';const all=[...SPEAKERS.map((s,i)=>['b'+i,s]),...mySpk.map((s,i)=>['m'+i,s])];
  for(const [id,s] of all){const b=document.createElement('button');b.setAttribute('aria-pressed',S.spk===id);const im=document.createElement('img');if(s.photo)im.src=s.photo;im.alt='';const n=document.createElement('span');n.textContent=s.name;b.append(im,n);b.onclick=()=>{S.spk=id;S.ox=0;S.oy=0;S.scale=100;syncInputs();renderSpk();save()};box.append(b)}
  const b=document.createElement('button');b.setAttribute('aria-pressed',S.spk==='custom');b.innerHTML='<span class="plus">+</span><span>Pemateri lain</span>';b.onclick=()=>{S.spk='custom';renderSpk();save()};box.append(b);
@@ -319,7 +313,7 @@ $('f-photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{custo
 $('clearphoto').onclick=()=>{customPhoto=null;$('f-photo').value='';draw()};
 $('savespk').onclick=()=>{if(!S.sname.trim())return toast('Isi nama pemateri dulu');mySpk.push({name:S.sname.trim(),photo:customPhoto});if(!store.set('kpg-spk',mySpk)){mySpk.pop();return toast('Gagal menyimpan (memori browser penuh)')}S.spk='m'+(mySpk.length-1);renderSpk();save();toast('Pemateri disimpan di browser ini')};
 $('saveloc').onclick=()=>{if(!S.lname.trim())return toast('Isi nama tempat dulu');myLoc.push({name:S.lname.trim(),address:S.addr.trim()});store.set('kpg-loc',myLoc);renderLoc();toast('Lokasi disimpan di browser ini')};
-$('reset').onclick=()=>{S=Object.assign({},DEF);customPhoto=null;syncInputs();renderTypes();renderSpk();renderLoc();save();toast('Kembali ke contoh')};
+$('reset').onclick=()=>{S=Object.assign({},DEF);customPhoto=null;syncInputs();renderTopic();renderTypes();renderSpk();renderLoc();save();toast('Kembali ke contoh')};
 
 /* ---------- preview besar & mini (HP) ---------- */
 function openZoom(){draw();cv.toBlob(b=>{const url=URL.createObjectURL(b);const m=document.createElement('div');m.className='modal';const box=document.createElement('div');const p=document.createElement('p');p.className='note';p.textContent='Putar HP ke posisi mendatar untuk melihat lebih jelas.';const im=new Image();im.src=url;im.alt='Poster ukuran besar';const c=document.createElement('button');c.textContent='Tutup';c.style.marginTop='10px';c.style.width='100%';const close=()=>{m.remove();URL.revokeObjectURL(url)};c.onclick=close;m.onclick=e=>{if(e.target===m)close()};box.append(p,im,c);m.append(box);document.body.append(m);c.focus()},'image/png')}
@@ -392,7 +386,8 @@ if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d
 
 if(S.spk==='custom')S.spk='b1';
 if(matchMedia('(max-width:600px)').matches)document.querySelectorAll('details').forEach((d,i)=>{if(i>0)d.open=false});
-syncInputs();renderTypes();renderSpk();renderLoc();draw();
+S.script=DEF.script;S.org=DEF.org;S.foot=DEF.foot;if(!TYPES.includes(S.title))S.title=DEF.title;
+syncInputs();renderTopic();renderTypes();renderSpk();renderLoc();draw();
 Promise.all(['400','700'].map(w=>document.fonts.load(w+' 30px Poppins')).concat(document.fonts.load('40px "Kaushan Script"'))).then(draw);
 document.fonts.ready.then(draw);
 }
